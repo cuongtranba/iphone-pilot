@@ -1,12 +1,13 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readImage } from "./image.ts";
 import type { Pilot } from "./pilot.ts";
 import { type Direction, type Outcome, ReadError } from "./model.ts";
 
 /** The command set shared by the CLI and the MCP server. Results are plain JSON values. */
-export type Command = "doctor" | "snapshot" | "find" | "tap" | "type" | "key" | "swipe" | "scroll" | "home" | "screenshot";
+export type Command = "doctor" | "snapshot" | "find" | "tap" | "type" | "key" | "swipe" | "scroll" | "home" | "screenshot" | "read-image";
 
-export const COMMANDS: Command[] = ["doctor", "snapshot", "find", "tap", "type", "key", "swipe", "scroll", "home", "screenshot"];
+export const COMMANDS: Command[] = ["doctor", "snapshot", "find", "tap", "type", "key", "swipe", "scroll", "home", "screenshot", "read-image"];
 
 export type Args = {
   text?: string;
@@ -17,6 +18,8 @@ export type Args = {
   name?: string;
   direction?: string;
   path?: string;
+  data?: string;
+  languages?: string[];
 };
 
 /** Runs one command. `exit` follows the iph contract: 0 ok, 1 not_sent, 2 unknown. */
@@ -47,6 +50,10 @@ export async function run(pilot: Pilot, command: Command, a: Args): Promise<{ re
         return outcome(await pilot.home());
       case "screenshot":
         return outcome(await pilot.screenshot(a.path ?? join(tmpdir(), `iphone-pilot-${Date.now()}.png`)));
+      case "read-image": {
+        const r = await readImage({ path: a.path, data: a.data }, { languages: a.languages });
+        return { result: r, exit: r.ok ? 0 : 1 };
+      }
     }
   } catch (e) {
     if (e instanceof ReadError) return outcome(e.outcome);
