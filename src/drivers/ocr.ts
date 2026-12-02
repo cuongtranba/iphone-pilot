@@ -5,7 +5,7 @@ import type { Check, Direction, Driver, DriverElement, ModeReport, Outcome } fro
 import { ReadError, notSent } from "../model.ts";
 import { readingOrder } from "../order.ts";
 
-const BUILD = "run: bun run build:helper";
+export const BUILD = "run: bun run build:helper";
 const OPEN_MIRROR = "open the iPhone Mirroring app on this Mac and connect your iPhone";
 const PRIVACY =
   "System Settings > Privacy & Security: enable Accessibility and Screen & System Audio Recording for the app that runs iphone-pilot (your terminal or agent), then restart it";
@@ -26,7 +26,7 @@ interface Read {
   elements: DriverElement[];
 }
 
-function helperPath(): string {
+export function helperPath(): string {
   return process.env.IPHONE_PILOT_HELPER ?? join(import.meta.dir, "..", "..", "bin", "mirror-helper");
 }
 

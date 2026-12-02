@@ -303,6 +303,59 @@ func runOCR(path: String) -> JSON {
     ]
 }
 
+/// OCR of any image file (a photo, a screenshot, a scan), not a phone capture: no crop, no icons, frames in
+/// upright pixels. `languages` empty means Vision detects the language itself.
+func runOCRImage(path: String, languages: [String]) -> JSON {
+    let started = Date()
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+        return ["ok": false, "error": ["code": "bad_image", "message": "cannot read image \(path)"]]
+    }
+    // The pixels are stored as shot; the EXIF orientation says how to turn them upright.
+    let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+    let raw = (props?[kCGImagePropertyOrientation] as? Int) ?? 1
+    let swapped = (5...8).contains(raw)
+    let w = Double(swapped ? cg.height : cg.width), h = Double(swapped ? cg.width : cg.height)
+
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = true
+    var resolved = ["auto"]
+    if languages.isEmpty {
+        request.automaticallyDetectsLanguage = true
+    } else {
+        let supported = (try? request.supportedRecognitionLanguages()) ?? []
+        resolved = []
+        for tag in languages {
+            let hits = supported.filter { $0.lowercased().hasPrefix(tag.lowercased()) }
+            if hits.isEmpty {
+                return ["ok": false, "error": ["code": "unsupported_language", "message": "no Vision language matches \(tag)", "supported": supported]]
+            }
+            resolved += hits.filter { !resolved.contains($0) }
+        }
+        request.recognitionLanguages = resolved
+    }
+    let handler = VNImageRequestHandler(cgImage: max(w, h) < 1600 ? upscaled(cg, factor: ocrUpscale) : cg,
+                                        orientation: CGImagePropertyOrientation(rawValue: UInt32(raw)) ?? .up, options: [:])
+    do { try handler.perform([request]) } catch {
+        return ["ok": false, "error": ["code": "ocr_failed", "message": "\(error)"]]
+    }
+    var lines: [JSON] = []
+    for obs in request.results ?? [] {
+        guard let cand = obs.topCandidates(1).first else { continue }
+        let bb = obs.boundingBox // normalised, bottom-left origin, relative to the upright image
+        let frame = CGRect(x: bb.minX * w, y: (1 - bb.maxY) * h, width: bb.width * w, height: bb.height * h)
+        lines.append(["text": cand.string, "confidence": (Double(cand.confidence) * 100).rounded() / 100, "frame": rectJSON(frame)])
+    }
+    return [
+        "ok": true,
+        "lines": lines,
+        "size": ["w": Int(w), "h": Int(h)],
+        "languages": resolved,
+        "ms": Int(Date().timeIntervalSince(started) * 1000),
+    ]
+}
+
 // MARK: - Safety invariant
 
 struct Refusal: Error {
@@ -730,7 +783,7 @@ func number(_ s: String, _ what: String) -> Double {
 }
 
 let args = Array(CommandLine.arguments.dropFirst())
-guard let cmd = args.first else { usage("usage: mirror-helper window|capture|ocr|menu|click|drag|scroll|type|key|perms") }
+guard let cmd = args.first else { usage("usage: mirror-helper window|capture|ocr|ocr-image|menu|click|drag|scroll|type|key|perms") }
 let rest = Array(args.dropFirst())
 
 switch cmd {
@@ -760,6 +813,11 @@ case "capture":
 case "ocr":
     guard rest.count == 1 else { usage("ocr <png>") }
     emit(runOCR(path: rest[0]))
+
+case "ocr-image":
+    guard rest.count == 1 || rest.count == 2 else { usage("ocr-image <path> [languages: vi,en | auto]") }
+    let tags = (rest.count == 2 ? rest[1] : "auto").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0.lowercased() != "auto" }
+    emit(runOCRImage(path: rest[0], languages: tags))
 
 case "menu":
     guard rest.count == 1 else { usage("menu home|switcher|spotlight|--list") }
