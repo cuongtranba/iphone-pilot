@@ -124,10 +124,32 @@ iphone-pilot [--mode auto|ocr|iph] [--image file.png] <command>
   scroll <up|down>
   home                        go to the Home Screen
   screenshot <file.png>       PNG fallback for screens text cannot describe
+  read-image <file> [--langs vi,en]   text of an image file on this Mac (does not touch the phone)
   mcp                         stdio MCP server (mode fixed at start)
 ```
 
 `--image capture.png` (ocr) reads a saved capture instead of the live window; input is then refused.
+
+### Reading an image
+
+`read-image` extracts the text of any image on this Mac (a photo, a screenshot, a scan) with Apple Vision.
+It runs locally, does not touch the phone and needs neither Mirroring nor the permissions above. Give a
+file path (CLI: `iphone-pilot read-image photo.jpg`), or in the MCP tool either `path` or base64 `data`
+(a `data:image/...;base64,` prefix is accepted; the limit is 20 MB decoded). EXIF rotation is honoured.
+
+The language is detected automatically. To pin it, pass `--langs vi,en` (MCP: `languages: ["vi","en"]`),
+or set `IPHONE_PILOT_OCR_LANGUAGES=vi,en` as the default. Values are Vision language tags or prefixes
+(`vi` matches `vi-VT`); an unknown one is refused with `unsupported_language` and the supported list.
+
+```json
+{"ok":true,"text":"Settings\nGeneral","lines":[{"text":"Settings","confidence":1,"frame":{"x":135.8,"y":95,"w":54.5,"h":16.1}}],
+ "size":{"w":326,"h":720},"languages":["auto"],"ms":390}
+```
+
+`lines` are in reading order; `frame` is in pixels of the upright image, origin top-left. A failure is
+`{"ok":false,"error":{"code","message","user_action?"}}` with code `bad_input`, `bad_image`,
+`image_too_large`, `unsupported_language`, `helper_missing` or `helper_outdated` (rebuild with
+`bun run build:helper` after updating), and the CLI exits 1.
 
 ### Elements
 
@@ -184,8 +206,8 @@ or in an MCP client config:
 ```
 
 Tools: `doctor`, `snapshot`, `find`, `tap` (`ref` | `text` | `x`,`y`), `type` (`text`, `submit`),
-`key` (`name`), `swipe` (`direction`), `scroll` (`direction`), `home`, `screenshot` (`path`). Each returns
-the same JSON as the CLI.
+`key` (`name`), `swipe` (`direction`), `scroll` (`direction`), `home`, `screenshot` (`path`),
+`read-image` (`path` or base64 `data`, optional `languages`). Each returns the same JSON as the CLI.
 
 ### Skill
 

@@ -12,6 +12,10 @@ step, 0.7 to 5 MB, against about 3 KB of JSON) and sent clicks into the wrong wi
 is: **read the screen as text, act once, read again**, and stop as soon as the screen does not
 match what you expected.
 
+`read-image` is the one tool that does not touch the phone: it extracts the text of an image file (`path`)
+or base64 data (`data`) on the Mac with Apple Vision, so it needs no `doctor`. Languages are detected
+automatically; pass `languages` such as `["vi","en"]` only to pin them.
+
 ## Start: one `doctor`, before anything else
 
 `doctor` reports both modes: `ocr` (text read from the iPhone Mirroring window) and `iph` (the

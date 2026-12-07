@@ -48,6 +48,16 @@ test("the server ships its drive-iphone skill over the skills extension on proto
   expect((await skills.read(listed[0]!, "references/errors.md")).verified).toBe(true);
 });
 
+test("read-image reads base64 image data over MCP", async () => {
+  const c = await connect("legacy");
+  const data = readFileSync(join(root, "test", "fixtures", "settings.png")).toString("base64");
+  const res = await c.callTool({ name: "read-image", arguments: { data } });
+  const [content] = res.content as { type: string; text: string }[];
+  const out = JSON.parse(content!.text);
+  expect(out.ok).toBe(true);
+  expect(out.text).toContain("General");
+});
+
 test("a host on the 2025 initialize handshake still gets the tools and their outcome JSON", async () => {
   const c = await connect("legacy");
   const res = await c.callTool({ name: "tap", arguments: { x: 100, y: 200 } });

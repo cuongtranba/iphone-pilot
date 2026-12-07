@@ -26,6 +26,16 @@ const TOOLS: { name: Command; description: string; shape: z.ZodRawShape }[] = [
   { name: "swipe", description: "Swipe a finger up, down, left or right.", shape: { direction } },
   { name: "scroll", description: "Scroll to reveal content further down or up.", shape: { direction: z.enum(["up", "down"]) } },
   { name: "home", description: "Go to the Home Screen.", shape: {} },
+  {
+    name: "read-image",
+    description:
+      "Extract the text of an image on this Mac with Apple Vision (it does not touch the phone). Give a file path, or base64 data. Returns text, lines in reading order with confidence and frame in image pixels, size and languages.",
+    shape: {
+      path: z.string().optional(),
+      data: z.string().optional().describe("base64 of the image, optionally as a data: URL"),
+      languages: z.array(z.string()).optional().describe('Vision language tags or prefixes like "vi"; omit for automatic detection'),
+    },
+  },
   { name: "screenshot", description: "Save a PNG of the phone screen (fallback for icon-only screens). Returns the path.", shape: { path: z.string().optional() } },
 ];
 

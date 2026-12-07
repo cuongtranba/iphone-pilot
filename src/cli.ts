@@ -15,6 +15,7 @@ const USAGE = `usage: iphone-pilot [--mode auto|ocr|iph] [--image file.png] <com
   scroll <up|down>
   home
   screenshot <file.png>
+  read-image <file> [--langs vi,en]   text of an image file on this Mac (Apple Vision; languages auto by default)
   mcp                         stdio MCP server (mode fixed at start)
 exit codes: 0 ok, 1 not_sent, 2 unknown (input may have gone out)`;
 
@@ -25,6 +26,7 @@ const { values, positionals } = parseArgs({
     mode: { type: "string", default: "auto" },
     image: { type: "string" },
     submit: { type: "boolean", default: false },
+    langs: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -56,6 +58,7 @@ if (command === "mcp") {
       name: arg || undefined,
       direction: arg || undefined,
       path: arg || undefined,
+      languages: values.langs?.split(",").map((s) => s.trim()).filter(Boolean),
     });
     console.log(JSON.stringify(result));
     process.exit(exit);
