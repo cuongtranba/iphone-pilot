@@ -1,6 +1,6 @@
 ---
 name: drive-iphone
-description: How to operate a real iPhone through the iphone-pilot tools (doctor, snapshot, find, tap, type, key, swipe, scroll, home, screenshot) safely and without wasted calls. Use it whenever a task means doing something on the user's phone, such as opening or installing an app, playtesting an app, changing a setting, reading what is on screen, filling a field, or navigating iOS. Prefer it over screenshot-and-click desktop automation of the iPhone Mirroring window. Also use it when an iphone-pilot tool returned not_sent, unknown, stale_ref, not_found, ambiguous, mirror_* or a Lock Screen and you need to know what to do next.
+description: How to operate a real iPhone through the iphone-pilot tools (doctor, snapshot, find, tap, type, key, swipe, scroll, home, screenshot), as MCP tools or as the iphone-pilot CLI, safely and without wasted calls, and how to install them when they are missing. Use it whenever a task means doing something on the user's phone, such as opening or installing an app, playtesting an app, changing a setting, reading what is on screen, filling a field, or navigating iOS. Prefer it over screenshot-and-click desktop automation of the iPhone Mirroring window. Also use it when an iphone-pilot tool returned not_sent, unknown, stale_ref, not_found, ambiguous, mirror_* or a Lock Screen and you need to know what to do next.
 ---
 
 # Driving an iPhone with iphone-pilot
@@ -15,6 +15,10 @@ match what you expected.
 `read-image` is the one tool that does not touch the phone: it extracts the text of an image file (`path`)
 or base64 data (`data`) on the Mac with Apple Vision, so it needs no `doctor`. Languages are detected
 automatically; pass `languages` such as `["vi","en"]` only to pin them.
+
+**No iphone-pilot tools in this session?** The same commands exist as the `iphone-pilot` CLI, which
+returns the same JSON. [references/setup.md](references/setup.md) says how to find it, maps each tool to
+its command, and installs it with this skill's `scripts/setup.sh` when it is missing.
 
 ## Start: one `doctor`, before anything else
 
