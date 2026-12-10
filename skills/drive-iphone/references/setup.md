@@ -60,7 +60,7 @@ Global flags go **before** the command: `iphone-pilot --mode auto|ocr|iph <comma
 | `swipe {direction}` | `iphone-pilot swipe left` |
 | `scroll {direction}` | `iphone-pilot scroll down` |
 | `home` | `iphone-pilot home` |
-| `screenshot` | `iphone-pilot screenshot` (saves to the temporary folder; the path is in the JSON) |
+| `screenshot {path}` | `iphone-pilot screenshot /tmp/shot.png` (without a path it saves to a temporary file) |
 | `read-image {path, languages}` | `iphone-pilot read-image photo.jpg --langs vi,en` |
 
 The CLI takes `read-image` only from a file. To read base64 data, write it to a temporary file first.

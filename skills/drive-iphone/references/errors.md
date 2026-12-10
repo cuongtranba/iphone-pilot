@@ -30,7 +30,7 @@ paraphrasing.
 | `type_not_verified` | The pasted text could not be confirmed on screen (`unknown`) | Snapshot and look at the field. Only type again if it is clearly empty or unchanged |
 | `menu_item_missing`, `menu_press_failed` | Home or other menu-driven actions failed | Snapshot to see the state, then retry once |
 | `read_only_image` | The server was started with `--image`, a saved capture | Input is impossible in that session. Tell the user |
-| `helper_missing` | `bin/mirror-helper` was not built | The user runs `bun run build:helper` in the iphone-pilot checkout |
+| `helper_missing`, `helper_outdated` | `bin/mirror-helper` was not built, or was built before an update (`read-image` needs a current one) | Rebuild: `bun run build:helper` in the iphone-pilot checkout, or rerun `scripts/setup.sh` ([setup.md](setup.md)) |
 | `helper_usage`, `helper_crashed`, `input_failed`, `ocr_failed`, `bad_image` | Internal failure | Report the `message`. Treat `helper_crashed` and `input_failed` as `unknown` (snapshot before anything else) |
 
 ## iph mode (accessibility tree)
