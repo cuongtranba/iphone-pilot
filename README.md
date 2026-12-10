@@ -231,6 +231,26 @@ npx @modelcontextprotocol/inspector --cli bun /path/to/iphone-pilot/src/cli.ts -
   --method skills/list --verify
 ```
 
+#### Without the server: `npx skills`
+
+Agents that load skills from disk (Claude Code, Codex, Cursor and the other agents that
+[skills](https://github.com/vercel-labs/skills) supports) can install the skill on its own:
+
+```sh
+npx skills add cuongtranba/iphone-pilot
+```
+
+This installs only the playbook, not the tools. When an agent has neither the MCP server nor the
+`iphone-pilot` command, the skill has it drive the phone through the CLI, and has it ask you before it
+runs the bundled [`scripts/setup.sh`](skills/drive-iphone/scripts/setup.sh). The script checks for
+macOS, Bun and the Xcode Command Line Tools, clones this repository into `~/.iphone-pilot` (set
+`IPHONE_PILOT_HOME` to change that), builds the helper and runs `bun link`. It then prints the
+`claude mcp add` line, which the agent runs only if you agree. Running it again updates the checkout
+and rebuilds.
+
+If Claude Code also has the MCP server, it lists the skill twice, as `drive-iphone` and as
+`/iphone-pilot:drive-iphone`. Both are the same file.
+
 ## How ocr mode stays safe
 
 The previous approach (screenshots plus clicks) sent taps and typing into whatever window covered
