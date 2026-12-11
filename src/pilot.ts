@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createIphDriver, iphReady } from "./drivers/iph.ts";
 import { createOcrDriver, mirrorStreaming } from "./drivers/ocr.ts";
+import { createJournal } from "./report.ts";
 import {
   type Direction,
   type DoctorReport,
@@ -22,8 +23,13 @@ export interface PilotOptions {
   mode?: Mode | "auto";
   /** ocr mode only: read a saved capture instead of the live mirror window; input is refused. */
   image?: string;
-  /** Where the last snapshot of each mode is kept so refs survive across CLI processes. */
+  /** Where the last snapshot of each mode is kept so refs survive across CLI processes, and the action journal. */
   stateDir?: string;
+  /**
+   * File a GitHub issue (with gh) when a command crashes or the same fault repeats three times in a row.
+   * Off unless set here or by IPHONE_PILOT_SELF_REPORT=1, since it posts under the user's GitHub account.
+   */
+  selfReport?: boolean;
 }
 
 export interface Pilot {
@@ -56,6 +62,9 @@ export function createPilot(opts: PilotOptions = {}): Pilot {
   const requested = opts.mode ?? "auto";
   const stateDir = opts.stateDir ?? defaultStateDir();
   const drivers: Partial<Record<Mode, Driver>> = {};
+  let current: Mode | undefined;
+  const journal = createJournal({ dir: stateDir, selfReport: opts.selfReport ?? process.env.IPHONE_PILOT_SELF_REPORT === "1" });
+  const track = <T>(action: string, target: "ref" | "text" | "point" | undefined, fn: () => Promise<T>) => journal.track(action, target, () => current, fn);
 
   /**
    * auto decides per command, so it follows the phone: Mirroring streams only while the phone is
@@ -69,6 +78,7 @@ export function createPilot(opts: PilotOptions = {}): Pilot {
 
   const driver = async (): Promise<Driver> => {
     const mode = await chooseMode();
+    current = mode;
     return (drivers[mode] ??= mode === "iph" ? createIphDriver() : createOcrDriver({ image: opts.image }));
   };
 
@@ -106,7 +116,7 @@ export function createPilot(opts: PilotOptions = {}): Pilot {
     return n === undefined ? rest : { ...rest, native: n };
   };
 
-  return {
+  const pilot: Pilot = {
     async doctor() {
       const ocr = await createOcrDriver({ image: opts.image }).doctor();
       const iph = await createIphDriver().doctor();
@@ -186,6 +196,21 @@ export function createPilot(opts: PilotOptions = {}): Pilot {
     async screenshot(path) {
       return (await driver()).screenshot(path);
     },
+  };
+
+  // Every action goes through the journal, so a report can show what led up to a crash or a stuck run.
+  const targetOf = (t: Target) => (typeof t !== "string" ? "point" : REF.test(t) ? "ref" : "text");
+  return {
+    doctor: () => track("doctor", undefined, () => pilot.doctor()),
+    snapshot: () => track("snapshot", undefined, () => pilot.snapshot()),
+    find: (text) => track("find", "text", () => pilot.find(text)),
+    tap: (target) => track("tap", targetOf(target), () => pilot.tap(target)),
+    type: (text, o) => track("type", undefined, () => pilot.type(text, o)),
+    key: (name) => track("key", undefined, () => pilot.key(name)),
+    swipe: (dir) => track("swipe", undefined, () => pilot.swipe(dir)),
+    scroll: (dir) => track("scroll", undefined, () => pilot.scroll(dir)),
+    home: () => track("home", undefined, () => pilot.home()),
+    screenshot: (path) => track("screenshot", undefined, () => pilot.screenshot(path)),
   };
 }
 
