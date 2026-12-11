@@ -258,6 +258,33 @@ and rebuilds.
 If Claude Code also has the MCP server, it lists the skill twice, as `drive-iphone` and as
 `/iphone-pilot:drive-iphone`. Both are the same file.
 
+## Self-report
+
+iphone-pilot can open GitHub issues about itself when it breaks, so a fault seen on an unattended run
+reaches the tracker with what led up to it. Turn it on with `IPHONE_PILOT_SELF_REPORT=1` in the
+environment of the CLI or MCP server, or `createPilot({ selfReport: true })` in code. It is off by
+default because it posts under your GitHub account.
+
+Every action (CLI, MCP or library) is appended to a journal, `history.jsonl` next to `last-read.json`
+(the last 200 to 400 are kept): time, mode, action, kind of target (`ref`, `text` or `point`),
+outcome, error code and duration. It never records labels, the text of a tap or find, or typed text.
+With self-report on, two things file an issue:
+
+- **a crash**: a command threw instead of returning an outcome. The issue has the error, its stack
+  (paths from the package root, quoted values removed) and the recent actions.
+- **stuck**: the same error code three times in a row. Codes that mean the caller asked for
+  something not on screen (`not_found`, `ambiguous`, `stale_ref`, `unknown_key`) or that the user
+  has to act (`iph_missing`, `helper_missing`, `helper_outdated`, the `mirror_*` codes,
+  `capture_failed`, a doctor that is not ready) never count.
+
+Issues are filed with [`gh`](https://cli.github.com) to `cuongtranba/iphone-pilot` (another repository
+with `IPHONE_PILOT_REPORT_REPO=owner/name`) and labelled `self-report`. When an open `self-report`
+issue already describes the same trouble, the new occurrence is added to it as a comment. Each trouble
+is reported at most once every 6 hours (`reported.json` in the same folder). Reporting never changes
+a command's result: if `gh` is missing, logged out or offline, the reason goes to stderr and the
+command goes on. `fileIssue(draft)` is exported for tools built on iphone-pilot that file their own
+reports the same way.
+
 ## How ocr mode stays safe
 
 The previous approach (screenshots plus clicks) sent taps and typing into whatever window covered
@@ -347,7 +374,7 @@ closed mirror, stale refs, missing text, `iph` not installed, and a locked phone
 ## Development
 
 ```sh
-bun test                 # behaviour through the public API: real Swift helper on PNG fixtures, a fake iph on PATH
+bun test                 # behaviour through the public API: real Swift helper on PNG fixtures, a fake iph and gh on PATH
 bunx tsc --noEmit
 bun run build:helper
 bun run probe -- --mode ocr

@@ -1,0 +1,52 @@
+#!/usr/bin/env bun
+// Deterministic stand-in for GitHub's gh: keeps labels, issues and comments in $FAKE_GH_DIR/gh.json and
+// records every invocation there, so tests can see what would have been filed. Like the real gh,
+// creating an issue with a label that does not exist fails.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const dir = process.env.FAKE_GH_DIR;
+if (!dir) {
+  console.error("fake gh: FAKE_GH_DIR is not set");
+  process.exit(1);
+}
+const argv = process.argv.slice(2);
+const input = argv.includes("--body-file") ? await Bun.stdin.text() : "";
+const store = join(dir, "gh.json");
+type Issue = { number: number; repo?: string; title?: string; labels: string[]; body: string; state: "open" | "closed" };
+const db: { calls: string[][]; labels: string[]; issues: Issue[]; comments: { number: number; body: string }[] } = existsSync(store)
+  ? JSON.parse(readFileSync(store, "utf8"))
+  : { calls: [], labels: [], issues: [], comments: [] };
+db.calls.push(argv);
+const opt = (name: string) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const finish = (stdout: string, code = 0): never => {
+  writeFileSync(store, JSON.stringify(db));
+  if (stdout) (code === 0 ? console.log : console.error)(stdout);
+  process.exit(code);
+};
+
+const [noun, verb] = argv;
+if (noun === "label" && verb === "create") {
+  if (!db.labels.includes(argv[2]!)) db.labels.push(argv[2]!);
+  finish("");
+}
+if (noun === "issue" && verb === "list") {
+  const label = opt("--label");
+  finish(JSON.stringify(db.issues.filter((i) => i.state === "open" && (!label || i.labels.includes(label))).map((i) => ({ number: i.number, body: i.body }))));
+}
+if (noun === "issue" && verb === "create") {
+  const label = opt("--label");
+  if (label && !db.labels.includes(label)) finish(`could not add label: '${label}' not found`, 1);
+  const number = db.issues.length + 1;
+  db.issues.push({ number, repo: opt("-R"), title: opt("--title"), labels: label ? [label] : [], body: input, state: "open" });
+  finish(`https://github.com/${opt("-R")}/issues/${number}`);
+}
+if (noun === "issue" && verb === "comment") {
+  const number = Number(argv[2]);
+  db.comments.push({ number, body: input });
+  finish(`https://github.com/${opt("-R")}/issues/${number}#issuecomment-${db.comments.length}`);
+}
+finish(`fake gh does not know: ${argv.join(" ")}`, 1);

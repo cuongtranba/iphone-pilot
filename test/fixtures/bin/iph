@@ -33,6 +33,12 @@ const KNOWN_IDS = new Set(SHOWN.map((e) => e.id).filter((id) => id !== "gone0000
 
 const notSent = (code: string, message: string) =>
   print({ ok: false, outcome: "not_sent", elapsed_ms: 5, error: { code, message, hint: "fake hint" } }, 1);
+// FAKE_IPH_READ breaks reads: "garbage" is a read that prints no JSON, "no-screen" one whose JSON lacks the screen.
+if (cmd === "read" && process.env.FAKE_IPH_READ === "garbage") {
+  console.log("dyld: library not loaded");
+  process.exit(1);
+}
+if (cmd === "read" && process.env.FAKE_IPH_READ === "no-screen") print({ ok: true, outcome: "done", elements: [] });
 const done = (extra: object = {}) => print({ ok: true, outcome: "done", elapsed_ms: 5, sent: true, ...extra });
 
 switch (cmd) {
