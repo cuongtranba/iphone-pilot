@@ -88,6 +88,10 @@ bun link                  # optional: puts `iphone-pilot` on your PATH
 iphone-pilot doctor
 ```
 
+An agent can do these steps for you. Install the [skill](#without-the-server-npx-skills) with
+`npx skills add cuongtranba/iphone-pilot`, and it runs the same install (into `~/.iphone-pilot`)
+once you agree.
+
 ### Permissions (ocr mode)
 
 In **System Settings → Privacy & Security**, allow the app that runs `iphone-pilot` (your terminal,
@@ -123,9 +127,9 @@ iphone-pilot [--mode auto|ocr|iph] [--image file.png] <command>
   swipe <up|down|left|right>
   scroll <up|down>
   home                        go to the Home Screen
-  screenshot <file.png>       PNG fallback for screens text cannot describe
+  screenshot [file.png]       PNG fallback for screens text cannot describe (default: a temporary file)
   read-image <file> [--langs vi,en]   text of an image file on this Mac (does not touch the phone)
-  mcp                         stdio MCP server (mode fixed at start)
+  mcp                         stdio MCP server (same --mode rules as the CLI)
 ```
 
 `--image capture.png` (ocr) reads a saved capture instead of the live window; input is then refused.
@@ -183,6 +187,9 @@ Every action returns `{ok, outcome, …}` with the same contract as `iph`:
 | `done` | Ran to the end (taps add `screen_changed`) | 0 |
 | `not_sent` | Nothing reached the phone. Safe to retry | 1 |
 | `unknown` | Input may have reached the phone. **Do not resend**; read the screen | 2 |
+
+`doctor` exits 1 when no mode is ready, and `read-image` exits 1 when it fails. A usage mistake (an
+unknown command or mode, a missing argument) exits 64 with the usage text on stderr.
 
 A refused action has `error: {code, message, user_action?}`.
 

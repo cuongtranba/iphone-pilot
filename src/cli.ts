@@ -14,10 +14,10 @@ const USAGE = `usage: iphone-pilot [--mode auto|ocr|iph] [--image file.png] <com
   swipe <up|down|left|right>
   scroll <up|down>
   home
-  screenshot <file.png>
+  screenshot [file.png]       (default: a temporary file)
   read-image <file> [--langs vi,en]   text of an image file on this Mac (Apple Vision; languages auto by default)
-  mcp                         stdio MCP server (mode fixed at start)
-exit codes: 0 ok, 1 not_sent, 2 unknown (input may have gone out)`;
+  mcp                         stdio MCP server (same --mode rules)
+exit codes: 0 ok, 1 not_sent, 2 unknown (input may have gone out), 64 usage mistake`;
 
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
