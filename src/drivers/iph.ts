@@ -3,7 +3,7 @@ import { ReadError, notSent } from "../model.ts";
 import { readingOrder } from "../order.ts";
 
 const INSTALL =
-  "install iph: curl -fsSL https://raw.githubusercontent.com/HyunSeob/iphone-cli/main/install.sh | sh, then run: iph setup (USB Trust, Developer Mode, developer disk image; check with: iph doctor)";
+  "install iph: curl -fsSL https://raw.githubusercontent.com/cuongtranba/iphone-cli/main/install.sh | sh, then run: iph setup (USB Trust, Developer Mode, developer disk image; check with: iph doctor)";
 
 interface Run {
   json: Record<string, any> | undefined;

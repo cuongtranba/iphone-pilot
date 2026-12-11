@@ -20,7 +20,7 @@ The same commands and the same element model work in two modes:
 
 | | **ocr** | **iph** |
 |---|---|---|
-| Reads | Apple Vision text recognition on the macOS **iPhone Mirroring** window | The real iOS accessibility tree through [`iphone-cli`](https://github.com/HyunSeob/iphone-cli) (`iph`) |
+| Reads | Apple Vision text recognition on the macOS **iPhone Mirroring** window | The real iOS accessibility tree through [`iphone-cli`](https://github.com/cuongtranba/iphone-cli) (`iph`) |
 | Phone setup | None (iPhone Mirroring set up once) | USB pairing (Trust), Developer Mode, **iOS 27 or later** |
 | Sees | Text on screen, app icons on the Home Screen | Every accessible element: buttons, switches, fields, icon-only controls |
 | Phone state | **Locked** (Mirroring ends when the phone is unlocked) | **Unlocked** |
@@ -105,9 +105,15 @@ Restart that app after granting. `iphone-pilot doctor` says which one is missing
 ### iph mode
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HyunSeob/iphone-cli/main/install.sh | sh   # checksum-verified
+curl -fsSL https://raw.githubusercontent.com/cuongtranba/iphone-cli/main/install.sh | sh   # checksum-verified
 iph setup
 ```
+
+This installs `iph` from [cuongtranba/iphone-cli](https://github.com/cuongtranba/iphone-cli), a fork of
+[HyunSeob/iphone-cli](https://github.com/HyunSeob/iphone-cli) that carries fixes not yet released
+there. Without them, reads time out on screens the phone takes long to describe (a live stream, a long
+list), and the phone's accessibility service can stay down for minutes afterwards
+([HyunSeob/iphone-cli#16](https://github.com/HyunSeob/iphone-cli/pull/16)).
 
 Plug the phone in by USB, unlock it, tap **Trust**, then turn on **Settings → Privacy & Security →
 Developer Mode** (the phone restarts). `iph doctor` installs the developer disk image and checks the
@@ -386,7 +392,8 @@ helper binary.
 
 ## Credits
 
-- [`iphone-cli`](https://github.com/HyunSeob/iphone-cli) (MIT) does the iph mode; this project only calls it.
+- [`iphone-cli`](https://github.com/HyunSeob/iphone-cli) (MIT) does the iph mode, installed from the
+  [cuongtranba/iphone-cli](https://github.com/cuongtranba/iphone-cli) fork; this project only calls it.
 - The iPhone Mirroring pitfalls documented by [mirroir-mcp](https://github.com/jfarcand/mirroir-mcp)
   (Apache-2.0) saved time; no code was taken from it.
 
